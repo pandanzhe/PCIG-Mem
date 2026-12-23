@@ -8,7 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from scr.evaluation.challenge import analyze, grid_counts, train_grid, validate
+from scr.evaluation.challenge import analyze, check_frozen_result, grid_counts, train_grid, validate
 from scr.paths import DATA, ROOT, checks_dir
 from scr.run import logged_job, revision
 from scr.task import load
@@ -23,7 +23,7 @@ def call(*args):
 def review():
     validate()
     r = analyze()
-    assert json.loads(json.dumps(r)) == json.loads((DATA / "challenge.json").read_bytes())
+    check_frozen_result(r)
     grid = json.loads((DATA / "grid.json").read_bytes())
     for s in ("val", "test"):
         assert len(grid[s]["options"]) == 480 and len(grid[s]["days"]) == 10

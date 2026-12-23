@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import json
+import math
 from collections import Counter
 
 from scr.evaluation.metrics import baseline, summary
@@ -152,6 +153,31 @@ def analyze():
     return report
 
 
+def check_frozen_result(result):
+    """Allow only floating-point summation noise across Python versions."""
+    expected = json.loads((DATA / "challenge.json").read_bytes())
+
+    def compare(actual, reference, path):
+        if type(actual) is type(reference):
+            if isinstance(reference, dict) and actual.keys() == reference.keys():
+                for key in reference:
+                    compare(actual[key], reference[key], f"{path}.{key}")
+                return
+            if isinstance(reference, list) and len(actual) == len(reference):
+                for i, value in enumerate(reference):
+                    compare(actual[i], value, f"{path}[{i}]")
+                return
+            if isinstance(reference, float) and math.isclose(
+                actual, reference, rel_tol=0.0, abs_tol=1e-12
+            ):
+                return
+            if actual == reference:
+                return
+        raise AssertionError(f"Frozen evaluation differs at {path}")
+
+    compare(json.loads(json.dumps(result)), expected, "challenge")
+
+
 def validate(split="test"):
     expected = json.loads((DATA / "challenge.json").read_bytes())["hashes"]
     if split == "val":
@@ -165,6 +191,6 @@ if __name__ == "__main__":
     output = DATA / "challenge.json"
     if output.exists():
         validate()
-        assert json.loads(output.read_bytes()) == json.loads(json.dumps(result))
+        check_frozen_result(result)
     else:
         output.write_text(json.dumps(result, indent=2))
