@@ -1,0 +1,6 @@
+# Use an existing CUDA PyTorch environment (RTX 5090 baseline torch 2.7.1+cu128, Python 3.11).
+numpy==1.26.4
+transformers==4.51.3
+peft==0.15.2
+accelerate==1.6.0
+safetensors==0.5.3
