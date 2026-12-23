@@ -66,3 +66,4 @@ wandb/
 !/experiments/p2/test_runtime.py
 !/experiments/p2/verify.py
 !/experiments/p2/wording.py
+!/experiments/p2/ruff.toml

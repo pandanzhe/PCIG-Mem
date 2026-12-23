@@ -55,7 +55,34 @@ preflight 只需配置和分词器。检查两套训练语料、验证、测试�
 ```bash
 python run.py compare "$MODEL" --wording --low-vram --gpus 0 --seeds 17
 python run.py compare "$MODEL" --literature --low-vram --gpus 0 --seeds 17
-python report.py runs --model "$MODEL"
+python report.py --model "$MODEL"
 ```
 
-结果按 runs/模型目录名-指纹/种子/方法 分开。smoke 位于种子下的独立子目录。训练前会读取权重计算指纹，建议使用本地 SSD。变更批量、代码或实验设置时改用独立 --root，汇总时同步替换 runs。锁定配置后将 compare 改成 test 并给 report.py 加 --test，保持相同参数。测试仅加载已完成的适配器。
+结果按 仓库根目录下的 results/模型目录名-指纹/种子/方法 分开。smoke 位于种子下的独立子目录。训练前会读取权重计算指纹，建议使用本地 SSD。变更批量、代码或实验设置时改用独立 --root，汇总时把同一目录作为 report.py 的位置参数。锁定配置后将 compare 改成 test 并给 report.py 加 --test，保持相同参数。测试仅加载已完成的适配器。
+
+## 日志与结果
+
+统一从 run.py 启动。下列目录以仓库根目录为基准，模型指纹、种子和方法自动写入路径。无需手动创建。计划检查不会创建训练结果。
+
+```text
+results/<模型名-指纹>/
+  summary.csv            验证集汇总，运行 report.py 后生成
+  paired.json            验证集按日配对差
+  test_summary.csv       最终测试汇总，加 --test 生成
+  test_paired.json       最终测试按日配对差
+  17/
+    smoke/               小规模检查，内部结构与正式实验相同
+    logs/                每个任务独立输出 方法-UTC时间.log
+    sft/                 示例训练方法，其他分支各自独立
+      config.json        参数、模型指纹、GPU、数据和代码版本
+      selection.json     训练轨迹索引与更新位置
+      steps.jsonl        训练更新、损失、梯度、Token 与显存
+      adapter/           LoRA 权重
+      predictions.json   常规预测
+      metrics.json       评测指标及资源统计，成功后才写入
+    test_sft/            最终评测，不重复保存权重
+```
+
+日志首行记录命令、启动时间和可见 GPU，中间合并标准输出和报错，末行记录结束时间、耗时与退出码。强制中断可能没有末行。中断后先查看日志和 metrics.json，保留原目录，必要时改用新的 --root。日志可能包含服务器路径，不要公开提交。
+
+无需模型权重的复核可执行 python review.py。它会在项目临时目录模拟成功和失败的子进程，检查日志、实验数量和报表。部署前可使用 ruff check 和 ruff format --check 检查仓库跟踪的 Python 文件。

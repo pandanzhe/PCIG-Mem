@@ -1,20 +1,23 @@
 """CPU checks without model weights or network access."""
+
+import json
+import tempfile
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 from threading import Barrier, Event
-import torch
-from action_scoring import configure, tokenize
-from run import schedule_jobs
-from model_runtime import preflight, identify, directory, check_adapter
-import tempfile
-import json
+from types import SimpleNamespace
 from unittest.mock import patch
+
+import torch
+
+from action_scoring import configure, tokenize
+from model_runtime import check_adapter, directory, identify, preflight
+from run import schedule_jobs
 
 
 class Fake:
     chat_template = "chat"
-    all_special_ids = []
+    all_special_ids = ()
     pad_token_id = 0
     suffix = ""
 
@@ -49,8 +52,8 @@ class Runtime(unittest.TestCase):
         tok = Fake()
         configure(tok, "qwen3", 30)
         with self.assertRaisesRegex(ValueError, "no truncation"):
-            tokenize(tok, ["x"*40])
-        tok.encode = lambda s, **kw: [65, 66] if s=="A" else list(map(ord,s))
+            tokenize(tok, ["x" * 40])
+        tok.encode = lambda s, **kw: [65, 66] if s == "A" else list(map(ord, s))
         with self.assertRaisesRegex(ValueError, "standalone"):
             configure(tok, "qwen3")
 
@@ -58,6 +61,7 @@ class Runtime(unittest.TestCase):
         barrier = Barrier(2, timeout=5)
         ready = Event()
         seen = {}
+
         def execute(cmd, check, env):
             name = cmd[1]
             seen[name] = env["CUDA_VISIBLE_DEVICES"]
@@ -67,40 +71,62 @@ class Runtime(unittest.TestCase):
                 barrier.wait()
                 if name == "sft":
                     ready.set()
-        schedule_jobs([["--out","sft"],["--out","rl","--adapter",str(Path("sft")/"adapter")],
-                       ["--out","history"]], ["0","1"], execute)
-        self.assertNotEqual(seen["sft"],seen["history"])
-        self.assertIn("rl",seen)
+
+        schedule_jobs(
+            [
+                ["--out", "sft"],
+                ["--out", "rl", "--adapter", str(Path("sft") / "adapter")],
+                ["--out", "history"],
+            ],
+            ["0", "1"],
+            execute,
+        )
+        self.assertNotEqual(seen["sft"], seen["history"])
+        self.assertIn("rl", seen)
 
     def test_isolation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            model = root/"model"
+            model = root / "model"
             model.mkdir()
-            (model/"config.json").write_text('{"model_type":"qwen3"}')
-            weights = model/"model.safetensors"
+            (model / "config.json").write_text('{"model_type":"qwen3"}')
+            weights = model / "model.safetensors"
             weights.write_bytes(b"one")
             _, digest = identify(model)
             weights.write_bytes(b"two")
             _, other = identify(model)
-            self.assertNotEqual(directory(model,digest),directory(model,other))
-            adapter = root/"adapter"
+            self.assertNotEqual(directory(model, digest), directory(model, other))
+            adapter = root / "adapter"
             adapter.mkdir()
-            (adapter/"adapter_model.safetensors").touch()
-            (root/"metrics.json").write_text("{}")
-            (root/"config.json").write_text(json.dumps(dict(model_sha256=digest,revision="r",
-                seed=17,smoke=False,mode="sft",original=False)))
-            check_adapter(adapter,digest,17,False,"r",True)
-            for bad in [(other,17,False,"r"),(digest,27,False,"r"),
-                        (digest,17,True,"r"),(digest,17,False,"v2")]:
+            (adapter / "adapter_model.safetensors").touch()
+            (root / "metrics.json").write_text("{}")
+            (root / "config.json").write_text(
+                json.dumps(
+                    dict(
+                        model_sha256=digest,
+                        revision="r",
+                        seed=17,
+                        smoke=False,
+                        mode="sft",
+                        original=False,
+                    )
+                )
+            )
+            check_adapter(adapter, digest, 17, False, "r", True)
+            for bad in [
+                (other, 17, False, "r"),
+                (digest, 27, False, "r"),
+                (digest, 17, True, "r"),
+                (digest, 17, False, "v2"),
+            ]:
                 with self.assertRaises(ValueError):
-                    check_adapter(adapter,*bad,True)
+                    check_adapter(adapter, *bad, True)
 
     def test_inputs(self):
         tok = Fake()
-        with patch("model_runtime.tokenizer",return_value=(tok,configure(tok,"qwen3",10000))):
-            preflight(None,10000)
+        with patch("model_runtime.tokenizer", return_value=(tok, configure(tok, "qwen3", 10000))):
+            preflight(None, 10000)
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
     unittest.main()
