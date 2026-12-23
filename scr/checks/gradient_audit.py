@@ -6,7 +6,8 @@ from itertools import product
 
 import torch
 
-from task import HERE, N, load, replay, update
+from scr.paths import checks_dir
+from scr.task import N, load, replay, update
 
 
 def audit(e):
@@ -76,4 +77,4 @@ if __name__ == "__main__":
         max_fixed_error=max(r["fixed_error"] for r in results),
     )
     print(report)
-    (HERE / "gradient.json").write_text(json.dumps(report, indent=2))
+    (checks_dir() / "gradient.json").write_text(json.dumps(report, indent=2))

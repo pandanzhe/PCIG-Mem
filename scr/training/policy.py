@@ -10,9 +10,16 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F
 
-from action_scoring import action_logits
-from challenge import score_grid, single_steps, train_grid, validate
-from external import (
+from scr.evaluation.challenge import score_grid, single_steps, train_grid, validate
+from scr.evaluation.metrics import summary
+from scr.inputs.ready import check, schedule
+from scr.inputs.wording import training_rows
+from scr.paths import DATA
+from scr.run import revision
+from scr.runtime.action_scoring import action_logits
+from scr.runtime.model_runtime import check_adapter, identify, memory, tokenizer
+from scr.task import N, credit, load, prompt, replay, update
+from scr.training.external import (
     HISTORY,
     PRIOR,
     Calibration,
@@ -22,12 +29,6 @@ from external import (
     preference_batches,
     rloo_samples,
 )
-from metrics import summary
-from model_runtime import check_adapter, identify, memory, tokenizer
-from ready import check, schedule
-from run import revision
-from task import HERE, N, credit, load, prompt, replay, update
-from wording import training_rows
 
 MODES = [
     "eval",
@@ -194,7 +195,7 @@ def main():
         gpu=torch.cuda.get_device_name(),
         torch=torch.__version__,
         revision=revision(),
-        manifest=json.loads((HERE / "manifest.json").read_bytes()),
+        manifest=json.loads((DATA / "manifest.json").read_bytes()),
     )
     (args.out / "config.json").write_text(json.dumps(cfg, default=str))
     model = AutoModelForCausalLM.from_pretrained(
@@ -258,7 +259,7 @@ def main():
         rows = training_rows(args.original)
         if args.mode in ("grid_raw", "grid_safe"):
             rows = train_grid(rows, args.mode)
-        plan = json.loads((HERE / "orders.json").read_bytes()).get(f"{args.seed}-{args.days}")
+        plan = json.loads((DATA / "orders.json").read_bytes()).get(f"{args.seed}-{args.days}")
         if plan is None:
             plan = schedule(rows, args.days, args.seed)
         rows = [rows[i] for i in plan["indices"]]
@@ -361,7 +362,7 @@ def main():
         validate(split)
         stats["grid"] = score_grid(rows, split, predictions)
         if args.test:
-            alt = [json.loads(line) for line in (HERE / "language.jsonl").read_bytes().splitlines()]
+            alt = [json.loads(line) for line in (DATA / "language.jsonl").read_bytes().splitlines()]
             lang = predict(alt)
             stats["language"] = summary(alt, lang)
             stats["combined"] = score_grid(alt, split, lang)

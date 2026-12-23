@@ -2,7 +2,8 @@ import hashlib
 import json
 import re
 
-from action_scoring import configure, tokenize
+from scr.paths import DATA
+from scr.runtime.action_scoring import configure, tokenize
 
 
 def identify(path):
@@ -59,10 +60,9 @@ def check_adapter(adapter, digest, seed, smoke, revision, training):
 
 
 def preflight(path, limit):
-    from external import history_prompt
-    from ready import HERE
-    from task import N, load, prompt
-    from wording import training_rows
+    from scr.inputs.wording import training_rows
+    from scr.task import N, load, prompt
+    from scr.training.external import history_prompt
 
     tok, ids = tokenizer(path, limit)
     print("architecture", tok.pcig_arch, "action IDs", dict(zip("ABC", ids)))
@@ -71,7 +71,7 @@ def preflight(path, limit):
         ("original", load("train")),
         ("val", load("val")),
         ("test", load("test")),
-        ("language", [json.loads(s) for s in (HERE / "language.jsonl").read_bytes().splitlines()]),
+        ("language", [json.loads(s) for s in (DATA / "language.jsonl").read_bytes().splitlines()]),
     ]:
         for mode in ("ledger", "history", "lookup"):
             lengths = []

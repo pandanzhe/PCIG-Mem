@@ -10,9 +10,9 @@ from unittest.mock import patch
 
 import torch
 
-from action_scoring import configure, tokenize
-from model_runtime import check_adapter, directory, identify, preflight
-from run import schedule_jobs
+from scr.run import schedule_jobs
+from scr.runtime.action_scoring import configure, tokenize
+from scr.runtime.model_runtime import check_adapter, directory, identify, preflight
 
 
 class Fake:
@@ -124,7 +124,10 @@ class Runtime(unittest.TestCase):
 
     def test_inputs(self):
         tok = Fake()
-        with patch("model_runtime.tokenizer", return_value=(tok, configure(tok, "qwen3", 10000))):
+        with patch(
+            "scr.runtime.model_runtime.tokenizer",
+            return_value=(tok, configure(tok, "qwen3", 10000)),
+        ):
             preflight(None, 10000)
 
 

@@ -5,9 +5,10 @@ import json
 
 import torch
 
-from metrics import baseline, summary
-from policy import MODES, branch_costs, objective, rollout
-from task import HERE, TEXT, N, load, prompt, replay, status, update
+from scr.evaluation.metrics import baseline, summary
+from scr.paths import checks_dir
+from scr.task import TEXT, N, load, prompt, replay, status, update
+from scr.training.policy import MODES, branch_costs, objective, rollout
 
 
 def mock_test(rows):
@@ -106,7 +107,7 @@ def main():
         if split == "train":
             report["mock"] = mock_test(rows[:32])
     print(report["mock"])
-    (HERE / "checks.json").write_text(json.dumps(report, indent=2))
+    (checks_dir() / "checks.json").write_text(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":

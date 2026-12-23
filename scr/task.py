@@ -3,17 +3,17 @@
 import hashlib
 import json
 import re
-from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+from scr.paths import DATA
+
 N = 6
 STATES = ["无约束", "禁放", "待确认"]
-TEXT = json.loads((HERE / "notice_bank.json").read_bytes())
+TEXT = json.loads((DATA / "notice_bank.json").read_bytes())
 
 
 def load(split):
-    data = (HERE / f"{split}.jsonl").read_bytes()
-    manifest = json.loads((HERE / "manifest.json").read_bytes())
+    data = (DATA / f"{split}.jsonl").read_bytes()
+    manifest = json.loads((DATA / "manifest.json").read_bytes())
     if hashlib.sha256(data).hexdigest() != manifest[split]["sha256"]:
         raise ValueError("Data checksum mismatch")
     return [json.loads(line) for line in data.splitlines()]

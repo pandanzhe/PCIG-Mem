@@ -7,15 +7,15 @@ import random
 from pathlib import Path
 from statistics import mean
 
+from scr.paths import RESULTS
+
 parser = argparse.ArgumentParser()
-parser.add_argument(
-    "root", type=Path, nargs="?", default=Path(__file__).resolve().parents[2] / "results"
-)
+parser.add_argument("root", type=Path, nargs="?", default=RESULTS)
 parser.add_argument("--model", type=Path)
 parser.add_argument("--test", action="store_true")
 args = parser.parse_args()
 if args.model:
-    from model_runtime import directory, identify
+    from scr.runtime.model_runtime import directory, identify
 
     model = args.model.resolve(strict=True)
     args.root = args.root / directory(model, identify(model)[1])

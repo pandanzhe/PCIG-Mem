@@ -1,6 +1,6 @@
 """Trajectory, step and conditional decision metrics. Aggregate by operating day."""
 
-from task import N, replay, rule, update
+from scr.task import N, replay, rule, update
 
 
 def ratio(n, d):
@@ -81,7 +81,7 @@ def baseline(e, name):
 
 def site_summary(e):
     # Give the ablation perfect event semantics, but retain only a blocked bit per site.
-    from task import TEXT, evaluate
+    from scr.task import TEXT, evaluate
 
     state = [int(any(e["start"][:2])), int(any(e["start"][2:]))]
     trace = []

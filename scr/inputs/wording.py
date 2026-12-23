@@ -8,12 +8,13 @@ import sys
 import unicodedata
 from collections import Counter
 
-from ready import check, sha
-from task import HERE, TEXT, load, prompt, update
+from scr.inputs.ready import check, sha
+from scr.paths import DATA
+from scr.task import TEXT, load, prompt, update
 
 FILE = "train_expanded.jsonl"
 BANK = "training_phrases.tsv"
-META = HERE / "wording.json"
+META = DATA / "wording.json"
 
 
 def training_rows(original=False):
@@ -22,7 +23,7 @@ def training_rows(original=False):
     meta = json.loads(META.read_bytes())
     if any(sha(k) != v for k, v in meta["hashes"].items()):
         raise ValueError("P2.3 data changed")
-    return [json.loads(line) for line in (HERE / FILE).read_bytes().splitlines()]
+    return [json.loads(line) for line in (DATA / FILE).read_bytes().splitlines()]
 
 
 def norm(x):
@@ -30,7 +31,7 @@ def norm(x):
 
 
 def phrases(name):
-    lines = (HERE / name).read_text(encoding="utf8").splitlines()
+    lines = (DATA / name).read_text(encoding="utf8").splitlines()
     return list(csv.reader(lines, delimiter="\t"))[1:]
 
 
@@ -85,7 +86,7 @@ def main(freeze):
         rows.append(alt)
     assert set(counts) == set(decoder)
     assert all(authority[text, True] and authority[text, False] for text in decoder)
-    plans = json.loads((HERE / "orders.json").read_bytes())
+    plans = json.loads((DATA / "orders.json").read_bytes())
     coverage = {
         key: len({ev[2] for i in plan["indices"] for ev in rows[i]["events"]})
         for key, plan in plans.items()
@@ -93,8 +94,8 @@ def main(freeze):
     assert min(coverage.values()) == 136
     raw = "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in rows).encode()
     if freeze:
-        (HERE / FILE).write_bytes(raw)
-    assert (HERE / FILE).read_bytes() == raw
+        (DATA / FILE).write_bytes(raw)
+    assert (DATA / FILE).read_bytes() == raw
     stats = dict(
         phrases=len(counts),
         min_occurrences=min(counts.values()),

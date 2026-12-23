@@ -7,9 +7,9 @@ import shutil
 import zipfile
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-DEST = HERE.parents[1] / "transfer_data"
-LOCK = HERE / "data.lock.json"
+from scr.paths import DATA, LOCK, ROOT
+
+DEST = ROOT / "data" / "transfer_data"
 
 
 def validate(root):
@@ -28,7 +28,7 @@ def main():
     parser.add_argument("op", choices=["export", "install", "check", "pack"])
     parser.add_argument("--folder", type=Path, default=DEST)
     args = parser.parse_args()
-    source, target = (args.folder, HERE) if args.op == "install" else (HERE, args.folder)
+    source, target = (args.folder, DATA) if args.op == "install" else (DATA, args.folder)
     files = validate(source)
     if args.op == "pack":
         tag = hashlib.sha256(LOCK.read_bytes()).hexdigest()[:12]

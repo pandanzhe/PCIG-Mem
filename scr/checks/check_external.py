@@ -8,7 +8,9 @@ import tempfile
 
 import torch
 
-from external import (
+from scr.paths import checks_dir
+from scr.task import N, evaluate, load, update
+from scr.training.external import (
     HISTORY,
     Calibration,
     dpo_loss,
@@ -18,8 +20,7 @@ from external import (
     preference_batches,
     rloo_samples,
 )
-from policy import branch_costs, rollout
-from task import HERE, N, evaluate, load, update
+from scr.training.policy import branch_costs, rollout
 
 
 def mock(messages):
@@ -75,7 +76,7 @@ def main():
     g = torch.autograd.grad(loss, logits)[0]
     assert g[0, 0] < 0 and g[0, 1] == g[0, 2] > 0
     assert dpo_loss(logits, identical, identical).item() == 0
-    with tempfile.TemporaryDirectory(dir=HERE) as tmp:
+    with tempfile.TemporaryDirectory(dir=checks_dir()) as tmp:
         for stage, expected in [
             ("compare", "training 7 evaluation only 1"),
             ("test", "training 0 evaluation only 8"),
@@ -83,7 +84,8 @@ def main():
             result = subprocess.check_output(
                 [
                     sys.executable,
-                    str(HERE / "run.py"),
+                    "-m",
+                    "scr.run",
                     stage,
                     "mock",
                     "--plan",

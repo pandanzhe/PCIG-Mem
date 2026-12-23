@@ -3,7 +3,7 @@
 import torch
 import torch.nn.functional as F
 
-from task import N, evaluate, prompt, replay, update
+from scr.task import N, evaluate, prompt, replay, update
 
 HISTORY = ("history", "lookup")
 PRIOR = ("mgpo", "rloo", "dpo")

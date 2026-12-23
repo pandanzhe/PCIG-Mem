@@ -5,17 +5,18 @@ import hashlib
 import json
 from collections import Counter
 
-from metrics import baseline, summary
-from task import HERE, TEXT, load, prompt, rule, status, update
+from scr.evaluation.metrics import baseline, summary
+from scr.paths import DATA
+from scr.task import TEXT, load, prompt, rule, status, update
 
 
 def digest(name):
-    return hashlib.sha256((HERE / name).read_bytes()).hexdigest()
+    return hashlib.sha256((DATA / name).read_bytes()).hexdigest()
 
 
 def single_steps(infer=None):
     """Cross each sentence with the same six authority/prior-state conditions."""
-    lines = (HERE / "holdout.tsv").read_text(encoding="utf8").splitlines()[1:]
+    lines = (DATA / "holdout.tsv").read_text(encoding="utf8").splitlines()[1:]
     rows, expected, tags, guesses = [], [], [], []
     base = load("test")[0]
     for family, *phrases in csv.reader(lines, delimiter="\t"):
@@ -45,7 +46,7 @@ def single_steps(infer=None):
 
 
 def paired_language(rows):
-    lines = (HERE / "holdout.tsv").read_text(encoding="utf8").splitlines()
+    lines = (DATA / "holdout.tsv").read_text(encoding="utf8").splitlines()
     items = list(csv.reader(lines, delimiter="\t"))[1:]
     assert all(len(r) == 5 for r in items) and len(items) == 24
     mapping = {x: i for family in TEXT.values() for i, terms in enumerate(family) for x in terms}
@@ -76,7 +77,7 @@ def paired_language(rows):
 
 
 def grid_rows(rows, split):
-    data = json.loads((HERE / "grid.json").read_bytes())[split]
+    data = json.loads((DATA / "grid.json").read_bytes())[split]
     assert set(data["days"]) == {str(e["t"]) for e in rows}
     return {
         key: [dict(e, table=alt[key]) for e, alt in zip(rows, data["options"], strict=True)]
@@ -85,7 +86,7 @@ def grid_rows(rows, split):
 
 
 def train_grid(rows, mode):
-    data = json.loads((HERE / "train_grid.json").read_bytes())
+    data = json.loads((DATA / "train_grid.json").read_bytes())
     assert data["source"] == digest("train.jsonl")
     days = set(map(int, data["days"]))
     assert len(days) == 20 and all(t // 96 < 244 for t in days)
@@ -152,7 +153,7 @@ def analyze():
 
 
 def validate(split="test"):
-    expected = json.loads((HERE / "challenge.json").read_bytes())["hashes"]
+    expected = json.loads((DATA / "challenge.json").read_bytes())["hashes"]
     if split == "val":
         expected = {k: expected[k] for k in ("grid.json", "val.jsonl")}
     if any(digest(name) != v for name, v in expected.items()):
@@ -161,7 +162,7 @@ def validate(split="test"):
 
 if __name__ == "__main__":
     result = analyze()
-    output = HERE / "challenge.json"
+    output = DATA / "challenge.json"
     if output.exists():
         validate()
         assert json.loads(output.read_bytes()) == json.loads(json.dumps(result))

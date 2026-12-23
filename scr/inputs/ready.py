@@ -7,8 +7,9 @@ import math
 import random
 from collections import Counter
 
-from challenge import paired_language, train_grid, validate
-from task import HERE, TEXT, N, load, prompt, update
+from scr.evaluation.challenge import paired_language, train_grid, validate
+from scr.paths import DATA
+from scr.task import TEXT, N, load, prompt, update
 
 SOURCES = [
     "manifest.json",
@@ -22,11 +23,11 @@ SOURCES = [
     "blind_review.csv",
     "stress.json",
 ]
-INDEX = HERE / "ready.json"
+INDEX = DATA / "ready.json"
 
 
 def sha(file):
-    return hashlib.sha256((HERE / file).read_bytes()).hexdigest()
+    return hashlib.sha256((DATA / file).read_bytes()).hexdigest()
 
 
 def check():
@@ -102,8 +103,8 @@ def inspect(write=False):
     }
     for name, data in artifacts.items():
         if write:
-            (HERE / name).write_bytes(data)
-        assert (HERE / name).read_bytes() == data
+            (DATA / name).write_bytes(data)
+        assert (DATA / name).read_bytes() == data
     result = dict(stats=stats, sha256={name: sha(name) for name in SOURCES + list(artifacts)})
     if write:
         INDEX.write_bytes(json.dumps(result, indent=2).encode())

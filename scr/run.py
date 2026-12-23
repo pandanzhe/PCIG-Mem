@@ -11,9 +11,9 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from pathlib import Path
 
-from model_runtime import directory, identify, preflight
+from scr.paths import DATA, LOCK, RESULTS, ROOT, SOURCE
+from scr.runtime.model_runtime import directory, identify, preflight
 
-HERE = Path(__file__).resolve().parent
 METHODS = [
     "continue",
     "terminal",
@@ -33,28 +33,13 @@ CORE += ["mgpo", "rloo", "dpo"]
 
 
 def revision():
-    files = [
-        "policy.py",
-        "task.py",
-        "metrics.py",
-        "challenge.py",
-        "action_scoring.py",
-        "run.py",
-        "challenge.json",
-        "manifest.json",
-        "train_grid.json",
-        "external.py",
-        "ready.py",
-        "ready.json",
-        "wording.py",
-        "wording.json",
-        "model_runtime.py",
-        "data.lock.json",
-    ]
-    return hashlib.sha256(b"".join((HERE / name).read_bytes() for name in files)).hexdigest()
-
-
-RESULTS = HERE.parents[1] / "results"
+    """Hash production modules and the lock covering every frozen input."""
+    files = sorted(p for p in SOURCE.rglob("*.py") if "checks" not in p.relative_to(SOURCE).parts)
+    digest = hashlib.sha256()
+    for path in [*files, LOCK]:
+        digest.update(path.relative_to(ROOT).as_posix().encode())
+        digest.update(path.read_bytes().replace(b"\r\n", b"\n"))
+    return digest.hexdigest()
 
 
 def logged_job(cmd, *, check, env):
@@ -169,10 +154,10 @@ def main():
         parser.error("Use distinct nonnegative seeds")
     if a.wording and (a.core or a.literature or a.stage == "curve"):
         parser.error("--wording is a standalone SFT comparison")
-    from data_sync import validate
+    from scr.inputs.data_sync import validate
 
-    validate(HERE)
-    from ready import check
+    validate(DATA)
+    from scr.inputs.ready import check
 
     check()
     model = a.model.resolve(strict=not a.plan)
@@ -223,13 +208,14 @@ def main():
                     or cfg.get("revision") != revision()
                     or cfg["model"] != str(model)
                     or cfg["batch"] != a.batch
-                    or cfg["manifest"] != json.loads((HERE / "manifest.json").read_bytes())
+                    or cfg["manifest"] != json.loads((DATA / "manifest.json").read_bytes())
                 ):
                     parser.error("Changed data/model/batch. Use fresh --root")
                 continue
             cmd = [
                 sys.executable,
-                str(HERE / "policy.py"),
+                "-m",
+                "scr.training.policy",
                 mode,
                 "--model",
                 str(model),
@@ -275,9 +261,9 @@ def main():
     if a.plan:
         print(
             "training",
-            sum(c[2] != "eval" for c in commands),
+            sum(c[3] != "eval" for c in commands),
             "evaluation only",
-            sum(c[2] == "eval" for c in commands),
+            sum(c[3] == "eval" for c in commands),
         )
         return
     schedule_jobs(commands, devices)

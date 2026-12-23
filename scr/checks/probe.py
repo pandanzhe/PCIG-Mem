@@ -4,21 +4,22 @@ import json
 
 import torch
 
-from challenge import train_grid
-from check_external import mock
-from external import mg_return, preference_batches, rloo_samples
-from policy import MODES, branch_costs, rollout
-from ready import check
-from run import HISTORY, METHODS
-from task import HERE, N
-from wording import training_rows
+from scr.checks.check_external import mock
+from scr.evaluation.challenge import train_grid
+from scr.inputs.ready import check
+from scr.inputs.wording import training_rows
+from scr.paths import DATA
+from scr.run import HISTORY, METHODS
+from scr.task import N
+from scr.training.external import mg_return, preference_batches, rloo_samples
+from scr.training.policy import MODES, branch_costs, rollout
 
 
 def main():
     check()
     torch.set_num_threads(1)
     data = training_rows()
-    plans = json.loads((HERE / "orders.json").read_bytes())
+    plans = json.loads((DATA / "orders.json").read_bytes())
     assert set(MODES) == set(["eval", "sft", *HISTORY, *METHODS])
     assert len(MODES) == 18
     for seed in (17, 27, 37):
@@ -59,7 +60,7 @@ def main():
             elif mode == "rloo":
                 _, scores = rloo_samples(batch, acts, t, mock, torch.Generator().manual_seed(seed))
             elif mode in ("return", "terminal"):
-                from task import credit
+                from scr.task import credit
 
                 scores = torch.tensor([credit(e, a, mode) for e, a in zip(batch, acts)])
             elif mode == "continue":
