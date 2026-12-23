@@ -4,7 +4,7 @@ from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent
 ROOT = SOURCE.parent
-DATA = ROOT / "data" / "p2"
+DATA = ROOT / "data" / "inputs"
 LOCK = ROOT / "manifests" / "data.lock.json"
 RESULTS = ROOT / "results"
 

@@ -13,7 +13,7 @@ P2.3 训练与评测代码。使用 Bash 从项目入口运行，Python 模块�
 | `scr/training/` | 监督微调、强化学习和文献基线 |
 | `scr/evaluation/` | 指标、压力测试、报表 |
 | `scr/checks/` | 单元测试、无权重回归和梯度核验 |
-| `data/` | 原始 ZIP、transfer_data 解压副本与 p2 运行输入 |
+| `data/` | 原始 ZIP、解压副本 `data/transfer_data/` 与实验输入 `data/inputs/` |
 | `models/` | 默认模型位置，可通过 MODEL 指向已有目录 |
 | `results/` | 检查记录、调度日志、各模型结果和适配器 |
 

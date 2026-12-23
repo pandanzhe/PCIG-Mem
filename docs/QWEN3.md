@@ -2,6 +2,8 @@
 
 ## 首次部署
 
+实验输入统一存放在 `data/inputs/`。从旧版更新时，若 `data/p2/` 存在且目标目录尚不存在，请在项目根目录执行 `mv -nT data/p2 data/inputs`，然后用 `bin/data.sh check` 核验。
+
 仓库仅提供训练及评测代码。数据持有人在仓库根目录执行 bin/data.sh pack 生成仅含锁定输入的 ZIP，通过 SSH 或服务器文件管理器直接传至服务器。数据包不加密，不要发布到 GitHub。下例假设文件位于 /mnt/data，按实际路径调整。
 
 ```bash
